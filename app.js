@@ -4,8 +4,11 @@ const TAU = Math.PI * 2, S = 1000, C = S / 2;
 let rot = 0, spinning = false;
 
 // persistence (storage may be unavailable, e.g. some private modes)
-const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
-                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { } }
+};
+
 $('items').value = store.get('wheel-items') ?? 'Alice\nBob\nChloé\nDavid\nEmma\nFarid';
 $('remove').checked = store.get('wheel-remove') !== '0';
 const items = () => $('items').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -15,6 +18,23 @@ function update() {
   draw();
 }
 const setItems = list => { $('items').value = list.join('\n'); update(); };
+
+// Fit a label in its segment: shrink the font first, then cut with "…" only if still too long.
+// The text may not reach inward past the radius where the segment gets thinner than the font.
+const MIN_FONT = 15, MAX_FONT = 25; // canvas px (canvas is 1000px, shown at ~560px)
+function fit(label, n, R) {
+  const base = Math.max(MIN_FONT, Math.min(MAX_FONT, 620 / n));
+  const room = f => R - 30 - Math.max(75, f * 1.15 * n / TAU);
+  ctx.font = `600 ${base}px system-ui`;
+  const w = ctx.measureText(label).width;
+  const size = Math.max(MIN_FONT, Math.min(base, base * room(base) / w));
+  ctx.font = `600 ${size}px system-ui`;
+  const max = room(size);
+  if (ctx.measureText(label).width <= max) return [label, size];
+  let cut = label.length;
+  while (cut > 1 && ctx.measureText(label.slice(0, cut) + '…').width > max) cut--;
+  return [label.slice(0, cut).trimEnd() + '…', size];
+}
 
 // drawn only when the list or theme changes; spinning is a CSS transform (GPU, no redraw)
 function draw() {
@@ -36,10 +56,11 @@ function draw() {
     ctx.save();
     ctx.rotate((i + 0.5) * a);
     ctx.fillStyle = '#14152b';
-    ctx.font = `600 ${Math.max(16, Math.min(42, 620 / n))}px system-ui`;
+    const [text, size] = fit(label, n, R);
+    ctx.font = `600 ${size}px system-ui`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label.length > 22 ? label.slice(0, 21) + '…' : label, R - 30, 0);
+    ctx.fillText(text, R - 30, 0);
     ctx.restore();
   });
   ctx.restore();
@@ -101,7 +122,12 @@ $('file').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   // one entry per line; for CSV keep only the first column
-  setItems((await f.text()).split(/\r?\n/).map(l => l.split(/[;,]/)[0].replace(/^"|"$/g, '').trim()).filter(Boolean));
+  // Excel/Notepad often save in Windows-1252, not UTF-8: try strict UTF-8 first, then fall back
+  const buf = await f.arrayBuffer();
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { text = new TextDecoder('windows-1252').decode(buf); }
+  setItems(text.split(/\r?\n/).map(l => l.split(/[;,]/)[0].replace(/^"|"$/g, '').trim()).filter(Boolean));
   e.target.value = '';
 };
 $('items').oninput = update;

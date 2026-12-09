@@ -16,13 +16,13 @@ function update() {
 }
 const setItems = list => { $('items').value = list.join('\n'); update(); };
 
+// drawn only when the list or theme changes; spinning is a CSS transform (GPU, no redraw)
 function draw() {
   const css = getComputedStyle(document.documentElement), v = k => css.getPropertyValue(k).trim();
   const list = items(), n = list.length, R = C - 10, a = TAU / Math.max(n, 1);
   ctx.clearRect(0, 0, S, S);
   ctx.save();
   ctx.translate(C, C);
-  ctx.rotate(rot);
   if (!n) { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = v('--btn'); ctx.fill(); }
   list.forEach((label, i) => {
     ctx.beginPath();
@@ -65,9 +65,10 @@ function spin() {
   (function frame(t) {
     const p = Math.min((t - t0) / dur, 1);
     rot = start + (target - start) * (1 - Math.pow(1 - p, 4));
-    draw();
+    $('wheel').style.transform = `rotate(${rot}rad)`;
     if (p < 1) return requestAnimationFrame(frame);
     rot %= TAU;
+    $('wheel').style.transform = `rotate(${rot}rad)`;
     $('result').textContent = '🎉 ' + list[win];
     $('result').classList.add('show');
     const done = () => { spinning = false; $('spin').disabled = false; };

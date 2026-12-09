@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roue de la chance</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>🎡 Roue de la chance</h1>
+  <div>
+    <button id="theme" aria-label="Changer de thème"></button>
+    <button id="mode" title="Échap pour revenir aux paramètres">▶ Mode tirage</button>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <section>
+      <h2>Générer des numéros</h2>
+      <div class="row">de 1 à <input id="count" type="number" min="2" value="10" aria-label="Nombre de numéros"> <button id="gen">Générer</button></div>
+    </section>
+    <section>
+      <h2>Importer une liste</h2>
+      <label class="file">📂 Fichier .txt ou .csv<input id="file" type="file" accept=".txt,.csv"></label>
+    </section>
+    <section>
+      <h2>Lots <span class="count" id="nb"></span></h2>
+      <textarea id="items" aria-label="Lots, un par ligne"></textarea>
+    </section>
+    <label class="check"><input id="remove" type="checkbox"> Retirer le gagnant après tirage</label>
+  </aside>
+  <main>
+    <div class="wheel"><canvas id="wheel" width="1000" height="1000"></canvas></div>
+    <button id="spin">Tourner</button>
+    <div id="result" aria-live="polite"></div>
+  </main>
+</div>
+</body>
+</html>

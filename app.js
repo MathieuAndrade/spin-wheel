@@ -121,6 +121,17 @@ $('gen').onclick = () => {
 $('file').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
+  e.target.value = '';
+  // Excel: first column of the first sheet; SheetJS is fetched only when needed
+  if (/\.xlsx?$/i.test(f.name)) {
+    try {
+      const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+      const wb = XLSX.read(await f.arrayBuffer());
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false });
+      setItems(rows.map(r => String(r[0] ?? '').trim()).filter(Boolean));
+    } catch { alert('Impossible de lire ce fichier Excel.'); }
+    return;
+  }
   // one entry per line; for CSV keep only the first column
   // Excel/Notepad often save in Windows-1252, not UTF-8: try strict UTF-8 first, then fall back
   const buf = await f.arrayBuffer();
@@ -128,7 +139,6 @@ $('file').onchange = async e => {
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
   catch { text = new TextDecoder('windows-1252').decode(buf); }
   setItems(text.split(/\r?\n/).map(l => l.split(/[;,]/)[0].replace(/^"|"$/g, '').trim()).filter(Boolean));
-  e.target.value = '';
 };
 $('items').oninput = update;
 $('remove').onchange = () => store.set('wheel-remove', $('remove').checked ? '1' : '0');
